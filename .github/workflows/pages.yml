@@ -31,11 +31,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Upload and deploy run as separate jobs, as in GitHub's Pages template.
+  # In one job, deploy-pages queried for the artifact a few milliseconds after
+  # upload finished and sometimes found none ("No artifacts named
+  # github-pages"); the gap between jobs gives the artifact time to register.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       # Always publish the accepted state on main. For workflow_run events this
       # avoids checking out the triggering workflow's event SHA, and for a
@@ -57,6 +58,13 @@ jobs:
         with:
           path: artifacts/2026-draft/sheets
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
